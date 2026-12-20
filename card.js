@@ -116,12 +116,13 @@ function plano(tela, lado) {
 }
 
 // ---------- Enquadramento ----------
+let distBase = 8, zoom = 1, zoomAlvo = 1; // zoom: pinça no celular, roda do mouse ou Ctrl + rolagem no computador
 function ajustar() {
   const w = cena.clientWidth, h = cena.clientHeight || 1; renderer.setSize(w, h, false);
   camera.aspect = w / h;
   const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
   const dLargura = (W * 1.3 / 2) / (tan * camera.aspect), dAltura = (W * 0.75 / 2) / tan; // o cartão girando precisa de folga
-  camera.position.set(0, 0, Math.max(dLargura, dAltura)); camera.updateProjectionMatrix();
+  distBase = Math.max(dLargura, dAltura); camera.position.set(0, 0, distBase / zoom); camera.updateProjectionMatrix();
 }
 addEventListener('resize', ajustar); ajustar();
 
@@ -132,12 +133,18 @@ let rotY = parado ? 0 : -Math.PI * 2, rotX = 0, vel = 0, alvoY = 0, segurando = 
 const lim = (v, a) => Math.max(-a, Math.min(a, v));
 const some = () => dica.classList.add('some');
 
+const ponteiros = new Map(); let pinca = false, pDist = 1, pZoom = 1;
+const distancia = () => { const [a, b] = [...ponteiros.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
 cena.addEventListener('pointerdown', (e) => {
+  ponteiros.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (ponteiros.size === 2) { pinca = true; pDist = distancia(); pZoom = zoomAlvo; moveu = 99; vel = 0; some(); cena.setPointerCapture(e.pointerId); return; }
   if (intro) { intro = false; rotY = ((rotY % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2); if (rotY > Math.PI) rotY -= Math.PI * 2; cartao.scale.setScalar(1); }
   convite = 2;
   segurando = true; moveu = 0; vel = 0; ultimoX = e.clientX; ultimoY = e.clientY; cena.setPointerCapture(e.pointerId); cena.classList.add('segurando');
 });
 cena.addEventListener('pointermove', (e) => {
+  if (ponteiros.has(e.pointerId)) ponteiros.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pinca && ponteiros.size === 2) { zoomAlvo = Math.min(2.2, Math.max(0.6, pZoom * distancia() / pDist)); return; }
   const b = cena.getBoundingClientRect();
   if (segurando) {
     const dx = e.clientX - ultimoX, dy = e.clientY - ultimoY; ultimoX = e.clientX; ultimoY = e.clientY; moveu += Math.abs(dx) + Math.abs(dy);
@@ -152,7 +159,13 @@ const soltar = () => {
     const agora = performance.now(); if (agora - toque < 380) { alvoY = Math.round(rotY / Math.PI) * Math.PI + Math.PI; vel = 0; some(); } toque = agora;
   }
 };
-cena.addEventListener('pointerup', soltar); cena.addEventListener('pointercancel', soltar);
+const largar = (e) => {
+  ponteiros.delete(e.pointerId);
+  if (pinca && ponteiros.size < 2) { pinca = false; moveu = 99; const resto = [...ponteiros.values()][0]; if (resto) { ultimoX = resto.x; ultimoY = resto.y; } }
+  if (ponteiros.size === 0) soltar();
+};
+cena.addEventListener('pointerup', largar); cena.addEventListener('pointercancel', largar);
+cena.addEventListener('wheel', (e) => { e.preventDefault(); zoomAlvo = Math.min(2.2, Math.max(0.6, zoomAlvo * Math.exp(-e.deltaY * 0.0015))); some(); }, { passive: false });
 cena.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { inclX = 0; inclY = 0; } });
 cena.addEventListener('dblclick', () => { alvoY = Math.round(rotY / Math.PI) * Math.PI + Math.PI; vel = 0; some(); });
 addEventListener('deviceorientation', (e) => { if (e.gamma == null || segurando) return; inclY = lim(e.gamma, 25) / 25 * 0.3; inclX = lim((e.beta ?? 50) - 50, 25) / 25 * 0.2; });
@@ -173,6 +186,7 @@ function quadro(agora) {
     if (Math.abs(vel) > 0.0015) rotY += 0;
     rotX += (0 - rotX) * (1 - Math.exp(-dt * 4));
   }
+  zoom += (zoomAlvo - zoom) * (1 - Math.exp(-dt * 10)); camera.position.z = distBase / zoom;
   const t = agora / 1000;
   cartao.rotation.y = rotY + inclY * 0.0 + (segurando ? 0 : inclY);
   cartao.rotation.x = rotX + inclX;
