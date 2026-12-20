@@ -6,10 +6,10 @@
 :root { --ouro: #DCC65A; --ouro-2: #F2DC6B; --texto: #F4F1EA; --texto-3: #A8A496; --fundo: #0A0A0A; --mola: cubic-bezier(.2,.7,.2,1);
   font-family: 'Poppins','Segoe UI',system-ui,sans-serif; color: var(--texto); color-scheme: dark; -webkit-font-smoothing: antialiased; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html, body { height: 100%; background: var(--fundo); }
+html, body { height: 100%; background: #171512; }
 body { overflow: hidden; -webkit-tap-highlight-color: transparent; }
 .palco { height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative;
-  background: radial-gradient(ellipse 70% 58% at 50% 46%, #2a2824 0%, #161513 42%, var(--fundo) 80%); }
+  background: radial-gradient(ellipse 62% 50% at 50% 46%, #4a4339 0%, #34302a 38%, #211f1b 68%, #171512 100%); }
 .cena { width: 100%; flex: 1 1 auto; min-height: 0; touch-action: pan-y; cursor: grab; }
 .cena.segurando { cursor: grabbing; }
 .cena canvas { display: block; width: 100%; height: 100%; outline: none; }
